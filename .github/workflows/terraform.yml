@@ -1,0 +1,36 @@
+name: 'Terraform CI/CD'
+
+on:
+  push:
+    branches: [ "main" ] # mainブランチへのPush（マージ）で起動
+  pull_request:          # PR作成・更新時に起動
+
+jobs:
+  terraform:
+    name: 'Terraform'
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. リポジトリのコードをチェックアウト
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    # 2. Terraformのインストール
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v3
+      # with:
+      #   cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }} # Terraform Cloudを使う場合は設定
+
+    # 3. 初期化（プロバイダーのダウンロードなど）
+    - name: Terraform Init
+      run: terraform init
+
+    # 4. 実行計画の作成（PR時、およびPush時に実行）
+    - name: Terraform Plan
+      id: plan
+      run: terraform plan -no-color
+
+    # 5. 変更の適用（mainブランチへのPush時のみ自動でApply）
+    - name: Terraform Apply
+      if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      run: terraform apply -auto-approve
